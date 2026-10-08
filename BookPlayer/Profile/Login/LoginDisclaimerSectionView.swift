@@ -20,9 +20,6 @@ struct LoginDisclaimerSectionView: View {
         Text("benefits_disclaimer_account_description")
           .bpFont(.body)
           .foregroundStyle(theme.secondaryColor)
-        Text("benefits_disclaimer_subscription_description")
-          .bpFont(.body)
-          .foregroundStyle(theme.secondaryColor)
       }
     }
     .listRowBackground(Color.clear)

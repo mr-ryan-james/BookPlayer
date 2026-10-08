@@ -19,7 +19,7 @@ public enum AccountError: Error {
   case managementUnavailable
   /// Sign in with Apple didn't return identityToken
   case missingToken
-  /// In-app purchases are disabled in TestFlight builds
+  /// In-app purchases are disabled in the RyAi fork (legacy case name retained).
   case testFlightPurchasesDisabled
 }
 
@@ -39,15 +39,13 @@ extension AccountError: LocalizedError {
     case .emptyProducts:
       return "Empty products!"
     case .managementUnavailable:
-      return
-        "Subscription Management is not available for iOS apps running on Macs, please go to the App Store app to manage your existing subscriptions."
+      return "Account management is unavailable on this device."
     case .missingToken:
       return "Identity token not available. Please sign in again."
     case .inactiveSubscription:
-      return
-        "We couldn't find an active subscription for your account. If you believe this is an error, please contact us at support@bookplayer.app"
+      return "Cloud sync is unavailable for this account."
     case .testFlightPurchasesDisabled:
-      return "In-app purchases are disabled in TestFlight builds. Please download the app from the App Store for donations or new subscriptions."
+      return "Purchases are unavailable in BookPlayer RyAi."
     }
   }
 }

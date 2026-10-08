@@ -10,7 +10,6 @@ import BookPlayerKit
 import SwiftUI
 
 struct MainView: View {
-  let showSecondOnboarding: () -> Void
   let showImport: () -> Void
 
   @State private var listState = ListStateManager()
@@ -33,7 +32,6 @@ struct MainView: View {
     TabView {
       Tab("library_title", systemImage: "books.vertical") {
         LibraryRootView(
-          showSecondOnboarding: showSecondOnboarding,
           showImport: showImport
         )
         .background {
@@ -191,6 +189,5 @@ struct MainView: View {
 
 #Preview {
   MainView {
-  } showImport: {
   }
 }

@@ -61,7 +61,7 @@ struct ProfileView: View {
     List {
       Section {
         if !coreServices.hasSyncEnabled {
-          Text("subscription_required_title".localized)
+          Text("Cloud sync unavailable")
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, alignment: .center)
         }

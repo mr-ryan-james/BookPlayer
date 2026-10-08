@@ -18,7 +18,7 @@ persistence, and auth/entitlement handling**. Default branch: **`develop`**.
 The on-disk tree is deeply misleading. Before judging *where* code should live, know this:
 
 - **Main app source lives under the nested `BookPlayer/BookPlayer/`** directory: `Player/`, `Settings/`,
-  `Profile/`, `Library/`, `Search/`, `Import/`, `Loading/`, `SecondOnboarding/`, `Coordinators/`, `Services/`,
+  `Profile/`, `Library/`, `Search/`, `Import/`, `Loading/`, `Coordinators/`, `Services/`,
   `Utils/`, `AppIntents/`, and the media-server integrations `Jellyfin/`, `AudiobookShelf/`, `Hardcover/`.
 - **The `BookPlayerKit` framework compiles the top-level `Shared/` folder.** The `BookPlayerKit/` directory
   itself only holds `BookPlayerKit.h` + `Info.plist`. Everything cross-target lives in `Shared/` and is `public`.
@@ -153,7 +153,7 @@ first. Reordering boot risks a launch crash.
   `presentingController`) are **`unowned`** — presenting a flow whose presenter was dismissed crashes.
 - Live coordinators: `MainCoordinator` (the SwiftUI bridge — a `NSObject`, **not** `Coordinator`-conforming,
   also `PurchasesDelegate`/`Themeable`/`AlertPresenter`), `LoadingCoordinator`, `DataInitializerCoordinator`,
-  `ImportCoordinator`, `SecondOnboardingCoordinator`, `SupportFlowCoordinator`. **`LibraryListCoordinator` /
+  `ImportCoordinator`. The RyAi fork removes the purchase/donation onboarding coordinators. **`LibraryListCoordinator` /
   `PlayerCoordinator` / `ItemListCoordinator` no longer exist** — those flows are SwiftUI now.
 - `MainCoordinator.importCoordinator` is **`weak`** — the presented VC/flow must retain the import coordinator.
 - Keep new coordinators and view models `@MainActor`.
@@ -334,7 +334,9 @@ lines). It is the highest-risk file in the app.
   `hasPlusAccess()` = `plus` OR `pro` (with a local `donationMade` fallback when cached info is nil).
 - **These are client-side cached RevenueCat reads — UX gating only.** Never let `hasSyncEnabled()`/`isActive`
   become the sole gate for a server-billed resource; the server validates the entitlement. Purchases are guarded
-  by `AppEnvironment.isPurchaseEnabled` (disabled on TestFlight).
+  by `AppEnvironment.isPurchaseEnabled` (always false in this fork). Local themes and icons are freely
+  selectable, independent of these account entitlements. Billing screens, donation prompts, and Pro promotions
+  are removed; cloud/account capabilities still reflect the configured service and actual account state.
 - `login(...)` stores the JWT then `Purchases.logIn(revenuecatId ?? appleUserId)` (server's RC id wins).
   `logout()` removes the token, resets the account, `Purchases.logOut`, and posts `.logout`.
 - Auth entry points: Apple/Google sign-in (`Profile/Login/`), Passkeys/WebAuthn (`Profile/Passkey/`, relying
@@ -423,8 +425,9 @@ data, and share the error type `MediaServerIntegration/IntegrationError.swift` (
 - **Search** (`Search/`): **local-only** CoreData search (`LibraryService.searchAllBooks`), 0.3s debounce,
   results grouped by parent folder. Remote search lives in the integration view models, **not** here — don't
   expect network calls in `Search/`.
-- **Settings** (`Settings/`): SwiftUI `Form` + `SettingsScreen` route enum; gating reads
-  `accountService.accessLevel`. Integrations entry is `SettingsIntegrationsSectionView` → `MediaServersView` /
+- **Settings** (`Settings/`): SwiftUI `Form` + `SettingsScreen` route enum; local themes/icons have no purchase
+  gates or restore buttons. Cloud-specific sections still read `accountService.accessLevel`.
+  Integrations entry is `SettingsIntegrationsSectionView` → `MediaServersView` /
   Hardcover.
 
 ---

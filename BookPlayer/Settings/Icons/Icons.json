@@ -13,79 +13,66 @@
     {
         "id": "Pride",
         "title": "Pride",
-        "imageName": "pride",
-        "locked": true
+        "imageName": "pride"
     },
     {
         "id": "Music",
         "title": "Music",
-        "imageName": "music-26",
-        "locked": true
+        "imageName": "music-26"
     },
     {
         "id": "Fruit Based",
         "title": "Fruit Based",
-        "imageName": "fruit-based",
-        "locked": true
+        "imageName": "fruit-based"
     },
     {
         "id": "Platinum",
         "title": "Platinum",
-        "imageName": "Platinum",
-        "locked": true
+        "imageName": "Platinum"
     },
     {
         "id": "Heart of Glass",
         "title": "Heart of Glass",
-        "imageName": "heart-of-glass",
-        "locked": true
+        "imageName": "heart-of-glass"
     },
     {
         "id": "Heart of Glass (Forest)",
         "title": "Heart of Glass (Forest)",
-        "imageName": "heart-of-glass-forest",
-        "locked": true
+        "imageName": "heart-of-glass-forest"
     },
     {
         "id": "Heart of Glass (Ayu)",
         "title": "Heart of Glass (Ayu)",
-        "imageName": "heart-of-glass-ayu",
-        "locked": true
+        "imageName": "heart-of-glass-ayu"
     },
     {
         "id": "Forest Green",
         "title": "Forest Green",
-        "imageName": "forest-green",
-        "locked": true
+        "imageName": "forest-green"
     },
     {
         "id": "Retro Modern",
         "title": "Retro Modern",
-        "imageName": "retro-modern",
-        "locked": true
+        "imageName": "retro-modern"
     },
     {
         "id": "Dark",
         "title": "Dark",
-        "imageName": "dark",
-        "locked": true
+        "imageName": "dark"
     },
     {
         "id": "Neon",
         "title": "Neon",
-        "imageName": "neon",
-        "locked": true
+        "imageName": "neon"
     },
     {
         "id": "Ayu Light",
         "title": "Ayu Light",
-        "imageName": "ayu-light",
-        "locked": true
+        "imageName": "ayu-light"
     },
     {
         "id": "Songs",
         "title": "Songs",
-        "imageName": "songs",
-        "locked": true
+        "imageName": "songs"
     }
 ]

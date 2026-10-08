@@ -8,7 +8,7 @@ This checkout is Ryan's fork of [TortugaPower/BookPlayer](https://github.com/Tor
 
 Debug targets use automatic signing without fixed provisioning profile names. The iPhone app displays `BookPlayer RyAi`, while retaining the `BookPlayer.app` product and executable name. Release configuration retains its original signing settings and display name.
 
-The backend host is `localhost`; the Sentry and RevenueCat entries initially retain the upstream template placeholders. No real service credentials have been added. Account, purchases, and cloud services require their own valid configuration; offline import and playback are the first milestone.
+The backend host is `localhost`; the Sentry and RevenueCat entries retain the upstream template placeholders. No real service credentials have been added. Purchases are disabled in this fork. Account and cloud services still require valid service configuration; offline import and playback work locally.
 
 The project uses Swift 5 language mode and requires iOS 18 or later. Upstream CI uses Xcode 26.4. This Mac has stable Xcode 27.0 (`27A266a`), with Swift 6.4. RyAi is an iPhone 16 Pro running iOS 26.6.2, UDID `00008140-000275D90213001C`, connected by cable with pairing and Developer Mode enabled.
 
@@ -65,4 +65,16 @@ On 2026-10-08, 17 selected tests passed on a new, isolated iOS 26.5 simulator: `
 
 The iPhone application's Debug, Release, and Beta configurations use the generated `BookPlayerRyAi` app icon: an illuminated open book with blue-and-gold headphones. The Settings icon picker uses a matching preview. The 1024 × 1024 icon is opaque; iOS supplies its corner mask. Original upstream icons remain available.
 
-Artwork and the full built-in imagegen prompt are recorded in `Artwork/RyAi-icon-prompt.md`. The updated app built, installed, and launched on RyAi. Apple's device icon service returned the actual new icon with `Is Placeholder = false`; the Settings preview also loaded correctly. Evidence includes `build/ryai-evidence/installed-ryai-icon.png` and `ryai-icon-settings-preview.png`.
+Artwork and the full built-in imagegen prompt are recorded in `Artwork/RyAi-icon-prompt.md`. The updated app built, installed, and launched on RyAi. Apple's device icon service returned the actual new icon with `Is Placeholder = false`; the Settings preview also loaded correctly. Current evidence includes `build/ryai-evidence/no-purchases-final-installed-icon.png` and `no-purchases-icons.png`.
+
+## Purchase-free personal edition
+
+The donation/tip jar, purchase and restore controls, paid-plan banners, subscription pitches, and launch promotion flow have been removed. Thirty-four billing or promotion UI files and their Xcode references were deleted. Unused billing translations were removed across all supported locales, and the Watch account screens use neutral wording. All local themes and alternate icons are selectable without payment. `AppEnvironment.isPurchaseEnabled` is false in every build configuration, so account-service purchase and restore entry points reject requests before contacting the store.
+
+Existing account, database, and phone/Watch synchronization fields remain compatible. Cloud-service access still depends on the actual account and backend; removing the payment UI does not grant server entitlements. The SDK remains for those existing account integrations. No account was signed in or changed during verification.
+
+On 2026-10-08, the final signed device build succeeded and passed strict code-signature verification. All 23 selected tests passed on an isolated simulator: the 17 import/recovery tests described above, plus six `AccountServiceTests`, including purchase and restore rejection. Results are in `build/ryai-evidence/no-purchases-device-build.xcresult` and `no-purchases-tests.xcresult`.
+
+The final build installed and launched on RyAi. Physical screen checks confirmed no paid-plan banners, restore buttons, tip jar, or subscription pitch in Settings, Support, Profile, the account sheet, Themes, or App Icons. The formerly locked Platinum icon and Ayu theme were selected successfully, then the generated Default icon and original Default / Dark theme were restored. A controlled missing-file import displayed retry instructions and returned safely to Library. The synthetic fixture played with elapsed time advancing from 39 to 50 seconds, then paused. The existing audiobook stayed at 0% and both library files retained their sizes and modification times across installation. The app was left on Library with playback paused.
+
+Screenshots, UI hierarchies, installed-icon verification, device process information, and before/after file inventories are in `build/ryai-evidence/no-purchases-*`. The setup and changes are committed locally on `ryai/device-setup`; no development commits have been pushed and no pull request has been created.

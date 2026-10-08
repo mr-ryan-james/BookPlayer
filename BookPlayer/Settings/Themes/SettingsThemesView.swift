@@ -24,18 +24,10 @@ struct SettingsThemesView: View {
 
   @State private var themes: [SimpleTheme] = ThemeManager.getLocalThemes()
   @State var loadingState = LoadingOverlayState()
-  @State private var showRestoredAlert = false
   @EnvironmentObject var theme: ThemeViewModel
-  @Environment(\.accountService) private var accountService
-
-  var showPro: () -> Void
 
   var body: some View {
     List {
-      if accountService.accessLevel == .free {
-        SettingsProBannerSectionView(showPro: showPro)
-      }
-
       ThemedSection {
         Toggle(isOn: $systemModeEnabled) {
           Text("theme_system_title")
@@ -103,23 +95,7 @@ struct SettingsThemesView: View {
     .background(theme.systemBackgroundColor)
     .navigationTitle("themes_title")
     .navigationBarTitleDisplayMode(.inline)
-    .alert("purchases_restored_title", isPresented: $showRestoredAlert) {
-      Button("ok_button", role: .cancel) {}
-    }
     .loadingOverlay(loadingState.show)
-    .toolbar {
-      ToolbarItem(placement: .confirmationAction) {
-        Button("restore_title".localized) {
-          PurchasesManager.restoreTips(
-            loadingState: loadingState
-          ) {
-            accountService.updateAccount(donationMade: true)
-            showRestoredAlert = true
-          }
-        }
-        .foregroundStyle(theme.linkColor)
-      }
-    }
   }
 
   func handleSystemModeUpdate() {
@@ -172,7 +148,7 @@ struct SettingsThemesView: View {
   }()
 
   NavigationStack {
-    SettingsThemesView {}
+    SettingsThemesView()
   }
   .environmentObject(ThemeViewModel())
   .environment(\.accountService, accountService)

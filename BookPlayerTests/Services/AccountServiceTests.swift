@@ -87,4 +87,28 @@ class AccountServiceTests: XCTestCase {
     XCTAssert(self.sut.getAccount()?.hasSubscription == false)
     XCTAssert(try keychainMock.get(.token) == nil)
   }
+
+  func testSubscriptionAttemptIsRejectedBeforeContactingTheStore() async {
+    let option = PricingModel(id: "unavailable-test-product", title: "Test", price: 0)
+    do {
+      _ = try await sut.subscribe(option: option)
+      XCTFail("The personal fork must reject purchase attempts")
+    } catch AccountError.testFlightPurchasesDisabled {
+      // The guard rejects the request before product lookup or purchase.
+    } catch {
+      XCTFail("Unexpected error: \(error)")
+    }
+    XCTAssertFalse(sut.getAccount()?.hasSubscription ?? true)
+  }
+
+  func testRestoreAttemptIsRejectedBeforeContactingTheStore() async {
+    do {
+      _ = try await sut.restorePurchases()
+      XCTFail("The personal fork must reject purchase restoration")
+    } catch AccountError.testFlightPurchasesDisabled {
+      // Restoration is disabled along with the removed billing UI.
+    } catch {
+      XCTFail("Unexpected error: \(error)")
+    }
+  }
 }

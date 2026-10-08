@@ -16,7 +16,6 @@ struct AppIconView: View {
 
   let icon: Icon
 
-  @Environment(\.accountService) private var accountService
   @Environment(\.loadingState) private var loadingState
   @EnvironmentObject var theme: ThemeViewModel
 
@@ -50,18 +49,14 @@ struct AppIconView: View {
 
         Spacer()
 
-        if appIcon == icon.id {
+        if appIcon == icon.title {
           Image(systemName: "checkmark")
-            .foregroundColor(theme.linkColor)
-        } else if icon.isLocked && accountService.accessLevel == .free {
-          Image(.premiumFeature)
             .foregroundColor(theme.linkColor)
         }
       }
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .disabledWithOpacity(icon.isLocked && accountService.accessLevel == .free, opacity: 0.99)
   }
 
   func updateAppIcon(_ icon: Icon) async throws {
@@ -69,11 +64,9 @@ struct AppIconView: View {
       throw "icon_error_description".localized
     }
 
+    let iconName = icon.id == "Default" ? nil : icon.id
+    try await UIApplication.shared.setAlternateIconName(iconName)
     appIcon = icon.title
-
-    let icon = icon.id == "Default" ? nil : icon.id
-
-    try await UIApplication.shared.setAlternateIconName(icon)
     WidgetCenter.shared.reloadAllTimelines()
   }
 }

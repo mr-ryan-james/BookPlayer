@@ -23,9 +23,9 @@ public enum AppEnvironment {
     #endif
   }
   
-  /// Checks if in-app purchases should be enabled
+  /// Purchases are disabled in the personal RyAi fork, in every build configuration.
   public static var isPurchaseEnabled: Bool {
-    return !isTestFlight
+    return false
   }
   
   /// Returns the current environment description for debugging
@@ -40,4 +40,3 @@ public enum AppEnvironment {
     #endif
   }
 }
-
