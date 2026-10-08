@@ -19,6 +19,25 @@ public class ImportOperation: Operation {
   public var processedFiles = [URL]()
   public var suggestedFolderName: String?
 
+  struct Failure: LocalizedError {
+    let fileURL: URL
+    let underlyingError: Error
+
+    var errorDescription: String? {
+      "\(fileURL.lastPathComponent)\n\(underlyingError.localizedDescription)"
+    }
+  }
+
+  private(set) var failures = [Failure]()
+
+  var importError: Error? {
+    guard !failures.isEmpty else { return nil }
+    return BookPlayerError.runtimeError(
+      "import_failed_description".localized + "\n\n"
+        + failures.map { $0.localizedDescription }.joined(separator: "\n\n")
+    )
+  }
+
   private let lockQueue = DispatchQueue(label: "com.bookplayer.asyncoperation", attributes: .concurrent)
 
   public override var isAsynchronous: Bool {
@@ -105,28 +124,43 @@ public class ImportOperation: Operation {
     // Unzip to temporary directory
     let documentsURL = DataManager.getDocumentsFolderURL()
 
-    let tempDirectoryURL = try! FileManager.default.url(
-      for: .itemReplacementDirectory,
-      in: .userDomainMask,
-      appropriateFor: documentsURL,
-      create: true
-    )
+    let tempDirectoryURL: URL
+    do {
+      tempDirectoryURL = try FileManager.default.url(
+        for: .itemReplacementDirectory,
+        in: .userDomainMask,
+        appropriateFor: documentsURL,
+        create: true
+      )
+    } catch {
+      failures.append(Failure(fileURL: file, underlyingError: error))
+      processFile(from: remainingFiles)
+      return
+    }
 
     SSZipArchive.unzipFile(atPath: file.path, toDestination: tempDirectoryURL.path, progressHandler: nil) { _, success, error in
-      try? FileManager.default.removeItem(at: file)
-
       guard success else {
+        self.failures.append(Failure(fileURL: file, underlyingError: error ?? CocoaError(.fileReadCorruptFile)))
+        try? FileManager.default.removeItem(at: tempDirectoryURL)
         self.processFile(from: remainingFiles)
         return
       }
 
-      let enumerator = FileManager.default.enumerator(
+      if DataManager.isAppManagedSource(file) {
+        try? FileManager.default.removeItem(at: file)
+      }
+
+      guard let enumerator = FileManager.default.enumerator(
         at: tempDirectoryURL,
         includingPropertiesForKeys: [.isDirectoryKey],
         options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants], errorHandler: { (url, error) -> Bool in
           print("directoryEnumerator error at \(url): ", error)
           return true
-        })!
+        }) else {
+        self.failures.append(Failure(fileURL: file, underlyingError: CocoaError(.fileReadUnknown)))
+        self.processFile(from: remainingFiles)
+        return
+      }
 
       var files = [URL]()
       for case let fileURL as URL in enumerator {
@@ -138,11 +172,12 @@ public class ImportOperation: Operation {
   }
 
   func getNextAvailableURL(for url: URL) -> URL {
-    guard FileManager.default.fileExists(atPath: url.path)  else {
-      return url
+    let destinationBaseURL = DataManager.getProcessedFolderURL()
+    let destinationURL = destinationBaseURL.appendingPathComponent(url.lastPathComponent)
+    guard FileManager.default.fileExists(atPath: destinationURL.path) else {
+      return destinationURL
     }
 
-    let destinationBaseURL = DataManager.getProcessedFolderURL()
     let filename = url.deletingPathExtension().lastPathComponent
     let fileExt = url.pathExtension
 
@@ -201,8 +236,7 @@ public class ImportOperation: Operation {
           "securityScopedAccess": accessGranted
         ], key: "import")
       }
-      SentrySDK.flush(timeout: 2)
-      fatalError("Existing book, fail to move file from \(fileURL) to \(existingFileURL). Error: \(error.localizedDescription)")
+      failures.append(Failure(fileURL: fileURL, underlyingError: error))
     }
 
     return true
@@ -266,7 +300,9 @@ public class ImportOperation: Operation {
 
       if DataManager.isAppManagedSource(currentFile) {
         currentFile.disableFileProtection()
-        try FileManager.default.removeItem(at: currentFile)
+        // The private copy is already complete. A source removed concurrently, or cleanup
+        // failing, must not turn a successful import into a failed one.
+        try? FileManager.default.removeItem(at: currentFile)
       }
 
       destinationURL.disableFileProtection()
@@ -278,8 +314,9 @@ public class ImportOperation: Operation {
           "securityScopedAccess": accessGranted
         ], key: "import")
       }
-      SentrySDK.flush(timeout: 2)
-      fatalError("Fail to move file from \(currentFile) to \(destinationURL). Error: \(error.localizedDescription)")
+      failures.append(Failure(fileURL: currentFile, underlyingError: error))
+      self.processFile(from: mutableFiles)
+      return
     }
 
     self.processedFiles.append(destinationURL)

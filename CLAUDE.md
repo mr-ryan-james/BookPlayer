@@ -376,10 +376,11 @@ data, and share the error type `MediaServerIntegration/IntegrationError.swift` (
   the App Group folder, picked up by a `DirectoryWatcher`), URL-open/intents, and remote downloads — all
   converging on `ImportManager` (`ObservableObject`). `ImportOperation` (async `Operation`, thread-safe via a
   barrier `lockQueue`) detects folder organization, handles zip/lpf (SSZipArchive), collision-safe-copies into the
-  Processed folder, and uses balanced `start/stopAccessingSecurityScopedResource`. **A copy failure
-  `SentrySDK.capture`s then `fatalError`s** — an intentional but real crash surface for bad imports. Book/folder
+  Processed folder, and uses balanced `start/stopAccessingSecurityScopedResource`. Copy failures are captured
+  by Sentry and reported through the library's error alert; remaining files continue importing. Book/folder
   records are created via `LibraryService.createBook/createFolder`; artwork is extracted lazily by
   `ArtworkService`, not inline. App-managed source files are removed after copy.
+  Successfully copied audio is private in `Documents/Processed`, independent of an external iCloud source.
   **The import's "where should these go?" prompt is `ImportPlacementPrompt`, owned by `LibraryRootView`, not
   one of the list's alerts.** SwiftUI drops a presentation started while something covers the library or is
   still leaving it, and a dropped value in the list's single `activeAlert` slot used to block every later list

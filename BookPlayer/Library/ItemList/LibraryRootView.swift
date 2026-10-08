@@ -105,6 +105,9 @@ struct LibraryRootView: View {
 
         showImport()
       }
+      .onReceive(importManager.errorPublisher.receive(on: DispatchQueue.main)) { error in
+        loadingState.error = error
+      }
       .onReceive(documentFolderWatcher.newFilesPublisher) { files in
         files.forEach { importManager.process($0) }
       }
@@ -121,7 +124,11 @@ struct LibraryRootView: View {
           DispatchQueue.main.async {
             self.importOperationState.isOperationActive = false
             self.importOperationState.processingTitle = ""
-            self.handleOperationCompletion(operation.processedFiles, suggestedFolderName: operation.suggestedFolderName)
+            self.handleOperationCompletion(
+              operation.processedFiles,
+              suggestedFolderName: operation.suggestedFolderName,
+              importError: operation.importError
+            )
           }
         }
 
@@ -200,8 +207,11 @@ struct LibraryRootView: View {
     }
   }
 
-  func handleOperationCompletion(_ files: [URL], suggestedFolderName: String?) {
+  func handleOperationCompletion(_ files: [URL], suggestedFolderName: String?, importError: Error?) {
     guard !files.isEmpty else {
+      if let importError {
+        loadingState.error = importError
+      }
       return
     }
 
@@ -230,6 +240,13 @@ struct LibraryRootView: View {
       listState.reloadAll(padding: itemIdentifiers.count)
 
       await hardcoverService.processAutoMatch(for: processedItems)
+
+      // Keep successfully imported books, but show the failed files before presenting
+      // optional folder placement. Two alerts at once can leave neither actionable.
+      if let importError {
+        loadingState.error = importError
+        return
+      }
 
       let availableFolders =
         self.libraryService.getItems(

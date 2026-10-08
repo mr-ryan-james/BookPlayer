@@ -111,6 +111,30 @@ final class ImportCoordinatorTests: XCTestCase {
 
     XCTAssertEqual(startedImports, 0)
   }
+
+  func testTemporarySourceDisappearingReportsErrorAndStagesRemainingFile() throws {
+    let missing = file!
+    try FileManager.default.removeItem(at: missing)
+    let available = FileManager.default.temporaryDirectory.appendingPathComponent("available-\(UUID().uuidString).mp3")
+    let destination = DataManager.getDocumentsFolderURL().appendingPathComponent(available.lastPathComponent)
+    let contents = Data("available audio".utf8)
+    try contents.write(to: available)
+    defer {
+      try? FileManager.default.removeItem(at: available)
+      try? FileManager.default.removeItem(at: destination)
+    }
+    let importManager = ImportManager(libraryService: LibraryServiceProtocolMock())
+    var failures = [Error]()
+    let subscription = importManager.errorPublisher.sink { failures.append($0) }
+    defer { subscription.cancel() }
+
+    importManager.processFiles(urls: [missing, available])
+
+    XCTAssertEqual(failures.count, 1)
+    XCTAssertTrue(try XCTUnwrap(failures.first).localizedDescription.contains(missing.lastPathComponent))
+    XCTAssertEqual(try Data(contentsOf: destination), contents)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: DataManager.getDocumentsFolderURL().appendingPathComponent(missing.lastPathComponent).path))
+  }
 }
 
 /// A presentation flow whose dismissal finishes only when the test says so, as an animated one

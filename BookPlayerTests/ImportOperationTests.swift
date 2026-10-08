@@ -13,6 +13,8 @@ import XCTest
 // MARK: - processFiles()
 
 class ImportOperationTests: XCTestCase {
+  private var externalFolder: URL!
+
   override func setUp() {
     super.setUp()
     // Put setup code here. This method is called before the invocation of each test method in the class.
@@ -20,6 +22,13 @@ class ImportOperationTests: XCTestCase {
     DataTestUtils.clearFolderContents(url: documentsFolder)
     let sharedFolder = DataManager.getSharedFilesFolderURL()
     DataTestUtils.clearFolderContents(url: sharedFolder)
+    externalFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try! FileManager.default.createDirectory(at: externalFolder, withIntermediateDirectories: true)
+  }
+
+  override func tearDown() {
+    try? FileManager.default.removeItem(at: externalFolder)
+    super.tearDown()
   }
 
   func testProcessOneFile() {
@@ -126,5 +135,120 @@ class ImportOperationTests: XCTestCase {
     operation.start()
 
     wait(for: [promise], timeout: 15)
+  }
+
+  func testDeletingExternalSourceAfterImportKeepsPrivateAudioCopy() throws {
+    let contents = Data("external audio".utf8)
+    let source = externalFolder.appendingPathComponent("external.m4b")
+    try contents.write(to: source)
+    let operation = ImportOperation(files: [source], libraryService: LibraryServiceProtocolMock())
+
+    run(operation)
+
+    XCTAssertNil(operation.importError)
+    XCTAssertTrue(FileManager.default.fileExists(atPath: source.path), "external originals must be preserved")
+    let imported = try XCTUnwrap(operation.processedFiles.first)
+    XCTAssertEqual(imported, DataManager.getProcessedFolderURL().appendingPathComponent(source.lastPathComponent))
+    try FileManager.default.removeItem(at: source)
+    XCTAssertEqual(try Data(contentsOf: imported), contents)
+  }
+
+  func testSourceDisappearingDuringImportReportsFailureAndImportsRemainingFile() throws {
+    let missing = externalFolder.appendingPathComponent("vanishing.m4b")
+    let available = externalFolder.appendingPathComponent("available.m4b")
+    let contents = Data("available audio".utf8)
+    try Data("vanishing audio".utf8).write(to: missing)
+    try contents.write(to: available)
+    // Delete just as processing starts, after selecting the file but before copying it.
+    let observer = NotificationCenter.default.addObserver(forName: .processingFile, object: nil, queue: nil) { notification in
+      if notification.userInfo?["filename"] as? String == missing.lastPathComponent {
+        try? FileManager.default.removeItem(at: missing)
+      }
+    }
+    defer { NotificationCenter.default.removeObserver(observer) }
+    let operation = ImportOperation(files: [missing, available], libraryService: LibraryServiceProtocolMock())
+
+    run(operation)
+
+    XCTAssertEqual(operation.failures.map(\.fileURL), [missing])
+    XCTAssertTrue(try XCTUnwrap(operation.importError).localizedDescription.contains(missing.lastPathComponent))
+    XCTAssertEqual(operation.processedFiles.count, 1)
+    XCTAssertEqual(try Data(contentsOf: XCTUnwrap(operation.processedFiles.first)), contents)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: DataManager.getProcessedFolderURL().appendingPathComponent(missing.lastPathComponent).path))
+  }
+
+  func testUnavailableArchiveReportsFailureAndImportsRemainingFile() throws {
+    let missing = externalFolder.appendingPathComponent("missing.zip")
+    let available = externalFolder.appendingPathComponent("available.m4b")
+    let contents = Data("available audio".utf8)
+    try contents.write(to: available)
+    let operation = ImportOperation(files: [missing, available], libraryService: LibraryServiceProtocolMock())
+
+    run(operation)
+
+    XCTAssertEqual(operation.failures.map(\.fileURL), [missing])
+    XCTAssertNotNil(operation.importError)
+    XCTAssertEqual(operation.processedFiles.count, 1)
+    XCTAssertEqual(try Data(contentsOf: XCTUnwrap(operation.processedFiles.first)), contents)
+  }
+
+  func testReimportRestoresMissingLocalAudioAndKeepsBookProgress() throws {
+    let dataManager = DataManager(coreDataStack: CoreDataStack(testPath: "/dev/null"))
+    let book = StubFactory.book(dataManager: dataManager, title: "restore", duration: 120)
+    book.currentTime = 42
+    let originalRelativePath = book.relativePath
+    let localCopy = try XCTUnwrap(book.fileURL)
+    try FileManager.default.removeItem(at: localCopy)
+    let source = externalFolder.appendingPathComponent(localCopy.lastPathComponent)
+    let contents = Data("restored audio".utf8)
+    try contents.write(to: source)
+    let libraryService = LibraryServiceProtocolMock()
+    libraryService.findBooksContainingReturnValue = [book]
+    let operation = ImportOperation(files: [source], libraryService: libraryService)
+
+    run(operation)
+
+    XCTAssertNil(operation.importError)
+    XCTAssertTrue(operation.processedFiles.isEmpty, "repair must reuse the existing book instead of inserting another")
+    XCTAssertEqual(try Data(contentsOf: localCopy), contents)
+    XCTAssertEqual(book.relativePath, originalRelativePath)
+    XCTAssertEqual(book.currentTime, 42)
+    XCTAssertEqual(book.title, "restore")
+    XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+  }
+
+  func testFailedReimportKeepsExistingBookAndImportsRemainingFile() throws {
+    let dataManager = DataManager(coreDataStack: CoreDataStack(testPath: "/dev/null"))
+    let book = StubFactory.book(dataManager: dataManager, title: "restore", duration: 120)
+    book.currentTime = 42
+    let originalRelativePath = book.relativePath
+    let localCopy = try XCTUnwrap(book.fileURL)
+    try FileManager.default.removeItem(at: localCopy)
+    let missing = externalFolder.appendingPathComponent(localCopy.lastPathComponent)
+    let available = externalFolder.appendingPathComponent("available.m4b")
+    let contents = Data("available audio".utf8)
+    try contents.write(to: available)
+    let libraryService = LibraryServiceProtocolMock()
+    libraryService.findBooksContainingClosure = { $0 == missing ? [book] : nil }
+    let operation = ImportOperation(files: [missing, available], libraryService: libraryService)
+
+    run(operation)
+
+    XCTAssertEqual(operation.failures.map(\.fileURL), [missing])
+    XCTAssertNotNil(operation.importError)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: localCopy.path))
+    XCTAssertEqual(book.relativePath, originalRelativePath)
+    XCTAssertEqual(book.currentTime, 42)
+    XCTAssertEqual(operation.processedFiles.count, 1)
+    XCTAssertEqual(try Data(contentsOf: XCTUnwrap(operation.processedFiles.first)), contents)
+  }
+
+  private func run(_ operation: ImportOperation) {
+    let finished = expectation(description: "Import finishes")
+    operation.completionBlock = { finished.fulfill() }
+    operation.start()
+    wait(for: [finished], timeout: 15)
+    XCTAssertTrue(operation.isFinished)
+    XCTAssertFalse(operation.isExecuting)
   }
 }

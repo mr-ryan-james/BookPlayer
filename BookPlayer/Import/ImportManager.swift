@@ -24,6 +24,7 @@ final class ImportManager: ObservableObject {
   private var files = CurrentValueSubject<Set<URL>, Never>(Set())
 
   public var operationPublisher = PassthroughSubject<ImportOperation, Never>()
+  public var errorPublisher = PassthroughSubject<Error, Never>()
   /// The import screen is up, from when it starts appearing until it has disappeared, however it
   /// closes (set by the screen). The library's placement prompt waits for it: a presentation
   /// started under it is dropped.
@@ -143,6 +144,7 @@ final class ImportManager: ObservableObject {
   func processFiles(urls: [URL]) {
     let temporaryDirectoryPath = FileManager.default.temporaryDirectory.absoluteString
     let documentsFolder = DataManager.getDocumentsFolderURL()
+    var failures = [ImportOperation.Failure]()
 
     for url in urls {
       /// At some point (iOS 17?), the OS stopped sending the picked files to the Documents/Inbox folder, instead
@@ -150,12 +152,23 @@ final class ImportManager: ObservableObject {
       if url.absoluteString.contains(temporaryDirectoryPath) {
         let destinationURL = documentsFolder.appendingPathComponent(url.lastPathComponent)
         if !FileManager.default.fileExists(atPath: destinationURL.path) {
-          try! FileManager.default.copyItem(at: url, to: destinationURL)
-          destinationURL.disableFileProtection()
+          do {
+            try FileManager.default.copyItem(at: url, to: destinationURL)
+            destinationURL.disableFileProtection()
+          } catch {
+            failures.append(ImportOperation.Failure(fileURL: url, underlyingError: error))
+          }
         }
       } else {
         process(url)
       }
+    }
+
+    if !failures.isEmpty {
+      errorPublisher.send(BookPlayerError.runtimeError(
+        "import_failed_description".localized + "\n\n"
+          + failures.map { $0.localizedDescription }.joined(separator: "\n\n")
+      ))
     }
   }
 }

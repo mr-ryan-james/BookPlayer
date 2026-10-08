@@ -100,6 +100,7 @@
 "file_error_description" = "This book's file couldn't be loaded. Make sure you're not using files with DRM protection (like .aax files)";
 "file_missing_title" = "File missing!";
 "file_missing_description" = "This book's file was removed from your device. Import the file again to play the book";
+"import_failed_description" = "Some files could not be imported. Make sure they are available in Files, then import them again. Files that were imported successfully are still in your library.";
 "empty_playlist_description" = "You can also move files here by dragging them on this folder in the Library";
 "playlist_add_title" = "Add files";
 "player_speed_title" = "Set playback speed";

@@ -204,22 +204,7 @@ class MainCoordinator: NSObject {
   }
 
   func processFiles(urls: [URL]) {
-    let temporaryDirectoryPath = FileManager.default.temporaryDirectory.absoluteString
-    let documentsFolder = DataManager.getDocumentsFolderURL()
-
-    for url in urls {
-      /// At some point (iOS 17?), the OS stopped sending the picked files to the Documents/Inbox folder, instead
-      /// it's now sent to a temp folder that can't be relied on to keep the file existing until the import is finished
-      if url.absoluteString.contains(temporaryDirectoryPath) {
-        let destinationURL = documentsFolder.appendingPathComponent(url.lastPathComponent)
-        if !FileManager.default.fileExists(atPath: destinationURL.path) {
-          try! FileManager.default.copyItem(at: url, to: destinationURL)
-          destinationURL.disableFileProtection()
-        }
-      } else {
-        importManager.process(url)
-      }
-    }
+    importManager.processFiles(urls: urls)
   }
 }
 
