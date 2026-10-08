@@ -132,6 +132,7 @@ final class ImportCoordinatorTests: XCTestCase {
 
     XCTAssertEqual(failures.count, 1)
     XCTAssertTrue(try XCTUnwrap(failures.first).localizedDescription.contains(missing.lastPathComponent))
+    XCTAssertFalse(try XCTUnwrap(failures.first).localizedDescription.contains("import_failed_description"))
     XCTAssertEqual(try Data(contentsOf: destination), contents)
     XCTAssertFalse(FileManager.default.fileExists(atPath: DataManager.getDocumentsFolderURL().appendingPathComponent(missing.lastPathComponent).path))
   }

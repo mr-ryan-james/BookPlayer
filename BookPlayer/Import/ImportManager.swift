@@ -164,11 +164,8 @@ final class ImportManager: ObservableObject {
       }
     }
 
-    if !failures.isEmpty {
-      errorPublisher.send(BookPlayerError.runtimeError(
-        "import_failed_description".localized + "\n\n"
-          + failures.map { $0.localizedDescription }.joined(separator: "\n\n")
-      ))
+    if let error = ImportOperation.error(for: failures) {
+      errorPublisher.send(error)
     }
   }
 }

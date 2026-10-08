@@ -172,6 +172,7 @@ class ImportOperationTests: XCTestCase {
 
     XCTAssertEqual(operation.failures.map(\.fileURL), [missing])
     XCTAssertTrue(try XCTUnwrap(operation.importError).localizedDescription.contains(missing.lastPathComponent))
+    XCTAssertFalse(try XCTUnwrap(operation.importError).localizedDescription.contains("import_failed_description"))
     XCTAssertEqual(operation.processedFiles.count, 1)
     XCTAssertEqual(try Data(contentsOf: XCTUnwrap(operation.processedFiles.first)), contents)
     XCTAssertFalse(FileManager.default.fileExists(atPath: DataManager.getProcessedFolderURL().appendingPathComponent(missing.lastPathComponent).path))

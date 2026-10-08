@@ -31,9 +31,20 @@ public class ImportOperation: Operation {
   private(set) var failures = [Failure]()
 
   var importError: Error? {
+    return Self.error(for: failures)
+  }
+
+  static func error(for failures: [Failure]) -> Error? {
     guard !failures.isEmpty else { return nil }
+    // Individual keys do not fall back to Base when a locale has its own .strings
+    // table. Keep recovery instructions readable until that locale is translated.
+    let message = NSLocalizedString(
+      "import_failed_description",
+      value: "Some files could not be imported. Make sure they are available in Files, then import them again. Files that were imported successfully are still in your library.",
+      comment: "Recoverable import failure; successful files are kept and failed files can be retried."
+    )
     return BookPlayerError.runtimeError(
-      "import_failed_description".localized + "\n\n"
+      message + "\n\n"
         + failures.map { $0.localizedDescription }.joined(separator: "\n\n")
     )
   }

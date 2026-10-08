@@ -630,13 +630,18 @@ extension ItemListViewModel {
   }
 
   private func performFileCopy(_ filesToCopy: [(source: URL, destination: URL)]) {
+    var failures = [ImportOperation.Failure]()
     for file in filesToCopy {
       do {
         try FileManager.default.copyItem(at: file.source, to: file.destination)
       } catch {
-        loadingState.error = error
+        failures.append(ImportOperation.Failure(fileURL: file.source, underlyingError: error))
       }
       file.source.stopAccessingSecurityScopedResource()
+    }
+
+    if let error = ImportOperation.error(for: failures) {
+      loadingState.error = error
     }
 
     loadingState.show = false
