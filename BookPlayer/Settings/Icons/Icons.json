@@ -2,7 +2,8 @@
     {
         "id": "Default",
         "title": "Default",
-        "imageName": "default-icon"
+        "imageName": "ryai-icon",
+        "artist": "RyAi edition"
     },
     {
         "id": "Retro",
