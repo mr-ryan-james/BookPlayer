@@ -1,5 +1,7 @@
 # BookPlayer (iOS / watchOS)
 
+This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
+
 Open-source audiobook player for iOS and watchOS. Swift, **hybrid UIKit-Coordinators + SwiftUI (MVVM)**.
 Companion to the Android app; both share the **BookPlayer backend** (auth, per-user cloud sync, subscriptions).
 Handles **offline audio playback, background/lock-screen playback, cloud sync, auth, and paid entitlements** —
